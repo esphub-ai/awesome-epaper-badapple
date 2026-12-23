@@ -8,3 +8,8 @@ sdkconfig.old
 .DS_Store
 __pycache__/
 *.pyc
+
+# Local test media
+*.mp4
+*.pmv
+!projects/epaper-badapple/movie.pmv
