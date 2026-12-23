@@ -1,0 +1,13 @@
+{
+  "id": "c9725585-554f-4558-8d85-cc7509acc1fe",
+  "name": "E-Paper Bad Apple!!",
+  "description": "Measure fast black-and-white refresh on LILYGO T5S3 Pro Lite and M5Stack PaperS3. Compare video FPS, full-panel scans and dropped frames using the same four-scan differential drive. Includes an original silent 30 FPS motion test. To play Bad Apple!! or another clip, convert your own video with tools/pack.py and place badapple.pmv on a FAT32 microSD card. Tap the PaperS3 or press BOOT on T5 to pause or resume. Press S3 on T5 to restart. Experimental waveforms for short tests.",
+  "boards": ["lilygo/t5s3-pro-lite", "m5stack/papers3"],
+  "tags": ["display", "interactive"],
+  "author_id": "esphub",
+  "images": [
+    {"file": "images/cover.png", "is_cover": true},
+    {"file": "images/inversion.png"},
+    {"file": "images/motion.png"}
+  ]
+}
