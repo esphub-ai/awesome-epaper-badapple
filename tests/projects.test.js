@@ -55,6 +55,7 @@ test("repository passes full manifest and entrypoint validation", async () => {
     projects.map((p) => p.slug),
     expectedSlugs,
   );
+  assert.deepEqual([...projects[0].boards].sort(), ["lilygo/t5s3-pro-lite", "m5stack/paper-diy", "m5stack/papers3"]);
   for (const p of projects) {
     assert.ok(p.boards.length >= 1);
     for (const b of p.boards) {

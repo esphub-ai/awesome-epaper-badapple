@@ -8,7 +8,7 @@
 #include "sdmmc_cmd.h"
 #include <stdio.h>
 #include <stdlib.h>
-#ifdef PAPER_S3
+#if defined(PAPER_S3) || defined(PAPER_DIY)
 enum { MOSI = 38, MISO = 40, SCLK = 39, CS = 47 };
 #else
 enum { MOSI = 13, MISO = 21, SCLK = 14, CS = 12 };

@@ -33,6 +33,7 @@ CHIP_IDS = {
 }
 
 BOARDS = {
+    "m5stack/paper-diy": {"soc": "esp32s3", "flash_mb": 16, "flash_bus": "quad", "psram": "octal"},
     "m5stack/papers3": {"soc": "esp32s3", "flash_mb": 16, "flash_bus": "quad", "psram": "octal"},
     "lilygo/t5s3-pro-lite": {
         "soc": "esp32s3",
