@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 export const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const defaultRepoUrl = "https://github.com/esphub-ai/awesome-epaper-badapple";
-export const supportedBoards = new Set(["lilygo/t5s3-pro-lite", "m5stack/papers3"]);
+export const supportedBoards = new Set(["lilygo/t5s3-pro-lite", "m5stack/paper-diy", "m5stack/papers3"]);
 
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const uuidPattern =

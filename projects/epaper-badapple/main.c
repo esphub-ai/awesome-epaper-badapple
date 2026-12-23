@@ -88,6 +88,13 @@ static void report(unsigned frames, unsigned dropped, unsigned scans, int64_t el
     ESP_LOGI("motion", "%s", buf);
     eh_event("motion.progress", buf);
 }
+#ifdef PAPER_DIY
+enum { HOLD_MS = 500 };
+#define REST_COLOR CLEAR_BLACK
+#else
+enum { HOLD_MS = 300 };
+#define REST_COLOR CLEAR_WHITE
+#endif
 static Action play(bool boot) {
     uint8_t hdr[12];
     memset(picture, 0, PIXELS);
@@ -98,15 +105,18 @@ static Action play(bool boot) {
     if (!read_bytes(hdr, sizeof hdr) || !header(hdr, &fps, &count))
         return FAULT;
     stage = "clear";
-    if (!panel_clear(boot ? CLEAR_BLACK : CLEAR_WHITE))
+    const ClearTarget background = boot ? CLEAR_BLACK : REST_COLOR;
+    if (!panel_clear(background))
         return FAULT;
     // The last scan was neutral. Hold black without applying extra drive pulses.
-    if (boot) {
-        eh_event("motion.black", "{\"hold_ms\":300,\"power_good\":true}");
-        vTaskDelay(pdMS_TO_TICKS(300));
+    if (background == CLEAR_BLACK) {
+        char msg[64];
+        snprintf(msg, sizeof msg, "{\"hold_ms\":%d,\"power_good\":true}", HOLD_MS);
+        eh_event("motion.black", msg);
+        vTaskDelay(pdMS_TO_TICKS(HOLD_MS));
     }
     stage = "decode";
-    reset_history(motion, boot);
+    reset_history(motion, background == CLEAR_BLACK);
     if (!decode())
         return FAULT;
     Meter meter = {.since = -1, .fps = -1};
@@ -156,9 +166,9 @@ static Action play(bool boot) {
             command = wait_action();
             if (command != TOGGLE)
                 return command;
-            if (!panel_clear(CLEAR_WHITE))
+            if (!panel_clear(REST_COLOR))
                 return FAULT;
-            reset_history(motion, false);
+            reset_history(motion, REST_COLOR == CLEAR_BLACK);
             start += esp_timer_get_time() - pause;
             continue;
         }
@@ -167,17 +177,18 @@ static Action play(bool boot) {
         vTaskDelay(remaining > 1000 ? remaining / 1000 : 1);
     }
     report(frames, dropped, scans, esp_timer_get_time() - start);
-    if (!panel_clear(CLEAR_WHITE))
+    if (!panel_clear(REST_COLOR))
         return FAULT;
-    // Leave a static replay glyph on white. The rails shut off right after.
-    memset(motion, 0, sizeof *motion);
+    // Draw the replay glyph with the opposite polarity to the cleared panel.
+    reset_history(motion, REST_COLOR == CLEAR_BLACK);
+    memset(motion->plane, REST_COLOR == CLEAR_BLACK ? 0xff : 0, PIXELS);
     for (int y = -22; y <= 22; y++)
         for (int x = -22; x <= 22; x++) {
             int r = x * x + y * y;
             if ((r >= 19 * 19 && r <= 21 * 21) ||
                 (x >= -6 && x <= 10 && abs(y) * 16 <= (10 - x) * 10)) {
                 unsigned i = (y + 90) * WIDTH + x + 160;
-                motion->plane[i / 8] |= 128 >> (i % 8);
+                motion->plane[i / 8] ^= 128 >> (i % 8);
             }
         }
     for (int i = 0; i < 5; i++) {

@@ -45,6 +45,20 @@ static inline void overlay(uint8_t *out, const uint8_t *frame, int fps) {
     unsigned code[] = {fps < 0 ? 13 : (unsigned)fps / 10 % 10, fps < 0 ? 13 : (unsigned)fps % 10,
                        10, 11, 12};
     memcpy(out, frame, PIXELS);
+#ifdef PAPER_DIY
+    // Preserve full-width video outside the 120x138 readout.
+    for (unsigned y = 0; y < HUD_ROWS; ++y)
+        memset(out + y * STRIDE, 255, GUTTER_BYTES);
+    for (unsigned c = 0; c < 5; ++c) {
+        const unsigned scale = c < 2 ? 3 : 2;
+        const unsigned x0 = 3 + (c < 2 ? 18 * c : 12 * (c - 2));
+        const unsigned y0 = c < 2 ? 5 : 31;
+        for (unsigned y = 0; y < 7 * scale; ++y)
+            for (unsigned x = 0; x < 5 * scale; ++x)
+                if (glyph[code[c]][y / scale] & (16u >> (x / scale)))
+                    out[(y0 + y) * STRIDE + (x0 + x) / 8] &= ~(128u >> ((x0 + x) % 8));
+    }
+#else
     for (unsigned y = 0; y < 7; y++) {
         uint8_t *row = out + (y + 5) * STRIDE;
         memset(row, 255, 5);
@@ -55,4 +69,5 @@ static inline void overlay(uint8_t *out, const uint8_t *frame, int fps) {
                     row[px / 8] &= ~(128 >> (px % 8));
             }
     }
+#endif
 }

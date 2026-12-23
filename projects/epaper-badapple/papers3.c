@@ -1,34 +1,16 @@
 // PaperS3 panel power and GT911 touch. Keep GPIO44 low for battery operation.
 #include "board.h"
-#include "driver/gpio.h"
 #include "driver/i2c_master.h"
-#include "esp_rom_sys.h"
+#include "m5_rails.h"
 
-enum { EN = 45, BOOST = 46 };
 static i2c_master_dev_handle_t touch;
 static bool down;
 
 const char *board_fault(void) { return "papers3"; }
 unsigned board_status(void) { return down; }
 
-bool rails_off(void) {
-    gpio_set_level(BOOST, 0);
-    esp_rom_delay_us(100);
-    return gpio_set_level(EN, 0) == ESP_OK;
-}
-bool rails_on(void) {
-    if (gpio_set_level(EN, 1) != ESP_OK)
-        return false;
-    esp_rom_delay_us(100);
-    if (gpio_set_level(BOOST, 1) != ESP_OK)
-        return false;
-    esp_rom_delay_us(100);
-    return true;
-}
 bool board_init(void) {
-    const gpio_config_t pins = {.mode = GPIO_MODE_OUTPUT,
-                                .pin_bit_mask = (1ULL << EN) | (1ULL << BOOST)};
-    if (gpio_config(&pins) != ESP_OK || !rails_off())
+    if (!init_rails())
         return false;
     const i2c_master_bus_config_t cfg = {.i2c_port = 1,
                                          .sda_io_num = 41,

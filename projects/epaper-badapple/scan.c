@@ -15,7 +15,7 @@
 #include "soc/gpio_sig_map.h"
 #include <stdbool.h>
 #include <stdint.h>
-#ifdef PAPER_S3
+#if defined(PAPER_S3) || defined(PAPER_DIY)
 enum {
     CE = 13,
     LE = 15,
@@ -69,6 +69,14 @@ void scan_init(void) {
                                 .pin_bit_mask =
                                     (1ULL << CE) | (1ULL << LE) | (1ULL << SPV) | (1ULL << CKV)};
     ESP_ERROR_CHECK(gpio_config(&pins));
+#ifdef PAPER_DIY
+    // Clear boot-time open-drain settings before i80 claims the data pins.
+    gpio_config_t outputs = {.mode = GPIO_MODE_OUTPUT, .pin_bit_mask = 1ULL << CLK};
+    const int data[] = DATA_PINS;
+    for (unsigned i = 0; i < 8; i++)
+        outputs.pin_bit_mask |= 1ULL << data[i];
+    ESP_ERROR_CHECK(gpio_config(&outputs));
+#endif
     gpio_set_level(CE, 1);
     panel_off();
     ESP_ERROR_CHECK(esp_register_shutdown_handler(shutdown_panel));
@@ -98,8 +106,13 @@ void scan_init(void) {
 }
 static inline bool wait_dma(void) {
     int64_t start = esp_timer_get_time();
+#ifdef PAPER_DIY
+    const int timeout_us = 100000; // Allow completion during network preemption.
+#else
+    const int timeout_us = 10000;
+#endif
     while (!ready)
-        if (esp_timer_get_time() - start > 10000 && !ready) {
+        if (esp_timer_get_time() - start > timeout_us && !ready) {
             scan_error = "dma_timeout";
             return false;
         }
@@ -162,6 +175,20 @@ bool panel_clear(ClearTarget target) {
     gpio_set_level(CKV, 1);
     if (!rails_on())
         return false;
+#ifdef PAPER_DIY
+    if (target != CLEAR_BLACK) {
+        scan_error = "clear_target";
+        return false;
+    }
+    // Match M5GFX fast black. Count complete fields even under preemption.
+    vTaskDelay(pdMS_TO_TICKS(10));
+    for (unsigned i = 0; i < 8; ++i) {
+        if (!field(NULL, i < 2 ? 0xaa : 0x55))
+            return false;
+        vTaskDelay(1);
+    }
+    black_scans = 6;
+#else
     // Map black_clean's W->B and B->W pulse times to the slower i80 scan.
     // A 24 MHz epdiy sweep takes about 6.5 ms. Limit each direction to
     // eight i80 sweeps as in MSG's full-image path. Never drive on a timeout.
@@ -187,5 +214,6 @@ bool panel_clear(ClearTarget target) {
             vTaskDelay(1);
         }
     }
+#endif
     return field(NULL, 0);
 }
